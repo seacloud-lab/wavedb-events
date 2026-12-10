@@ -17,7 +17,6 @@ class AIScenario(Enum):
     SUMMARY = 'summary'
     AGENT = 'agent'
     CHAT = 'chat'
-    PORTAL_CHAT = 'portal-chat'
     SEARCH = 'search'
     RECORD_GENERATION = 'record-generation'
     UNKNOWN = 'unknown'
