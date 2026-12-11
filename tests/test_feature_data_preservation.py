@@ -53,7 +53,9 @@ class FeatureDataPreservationTests(unittest.TestCase):
         cleaner._delete_deleted_project('a' * 32)
 
         executed_sql = [str(call.args[0]) for call in session.execute.call_args_list]
-        self.assertTrue(executed_sql)
+        self.assertIn('DELETE FROM connection_views', executed_sql[0])
+        self.assertFalse(any('knowledge_base_views' in sql for sql in executed_sql))
+        self.assertTrue(any('DELETE FROM project_connection' in sql for sql in executed_sql))
 
 if __name__ == '__main__':
     unittest.main()

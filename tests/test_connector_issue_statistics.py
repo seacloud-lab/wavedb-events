@@ -12,6 +12,7 @@ class ConnectorIssueStatisticsTests(unittest.TestCase):
     def test_schema_registry_has_no_retired_tables_or_links(self):
         table_names = set(SchemaTables.__dict__)
         self.assertFalse(any('TICKET' in name or 'PORTAL' in name for name in table_names))
+        self.assertNotIn('KNOWLEDGE_BASE', table_names)
 
         for table in SchemaTables.__dict__.values():
             if hasattr(table, 'column'):

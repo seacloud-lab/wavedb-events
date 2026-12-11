@@ -156,7 +156,6 @@ class CleanProjectConnectionsTimer(Thread):
         with self._db_session_class() as session:
             # delete project views
             session.execute(text("""DELETE FROM connection_views WHERE project_uuid=:project_uuid"""), {'project_uuid': project_uuid})
-            session.execute(text("""DELETE FROM knowledge_base_views WHERE project_uuid=:project_uuid"""), {'project_uuid': project_uuid})
             session.execute(text("""DELETE FROM project_notification WHERE project_uuid=:project_uuid"""), {'project_uuid': project_uuid_36})
             # delete chat sessions and messages
             session.execute(text("""DELETE FROM chat_messages WHERE session_uuid IN (SELECT session_uuid FROM chat_sessions WHERE project_uuid=:project_uuid)"""), {'project_uuid': project_uuid_36})
