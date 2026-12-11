@@ -22,7 +22,6 @@ logger = logging.getLogger(__name__)
 
 
 CONNECTION_UPDATE_CHANNEL = 'connection_update'
-TICKET_UPDATE_CHANNEL = 'ticket_update'
 # 1 day in seconds, if no message received for this duration, trigger redis reconnection logic
 NO_MSG_TIMEOUT = 60 * 60 * 24 
 # Redis reconnection sleep time: 1 second to avoid frequent reconnection attempts
@@ -78,12 +77,10 @@ class CountIssuesTimer(Thread):
     def _new_pending_projects(self):
         return defaultdict(lambda: {
             'connection_changed': False,
-            'ticket_changed': False,
         })
 
     def run(self):
         Thread(target=self._listen_connection_issue_events, daemon=True).start()
-        Thread(target=self._listen_ticket_issue_events, daemon=True).start()
         while not self.finished.is_set():
             self.finished.wait(self._interval)
             self._count_event_projects()
@@ -134,10 +131,6 @@ class CountIssuesTimer(Thread):
     def _listen_connection_issue_events(self):
         self._listen_issue_stat_events(CONNECTION_UPDATE_CHANNEL, self._enqueue_connection_project_change)
 
-    def _listen_ticket_issue_events(self):
-        self._listen_issue_stat_events(TICKET_UPDATE_CHANNEL, self._enqueue_ticket_project_change)
-
-
     def cancel(self):
         self.finished.set()
 
@@ -171,34 +164,6 @@ class CountIssuesTimer(Thread):
             return
 
         self._mark_project_pending(project_uuid, 'connection_changed')
-
-    def _enqueue_ticket_project_change(self, payload):
-        project_uuid = payload.get('project_uuid')
-        if not project_uuid:
-            return
-
-        try:
-            added_count = int(payload.get('added', 0) or 0)
-            deleted_count = int(payload.get('deleted', 0) or 0)
-        except Exception:
-            return
-
-        if added_count == 0 and deleted_count == 0:
-            return
-
-        self._mark_project_pending(project_uuid, 'ticket_changed')
-
-    def _get_tickets_count(self, project_uuid):
-        table_name = SchemaTables.TICKETS.table_name()  
-        sql = f"SELECT COUNT(*) as count FROM `{table_name}` WHERE (`deleted` = False OR `deleted` IS NULL)"
-        try:
-            response = self.seadb_api.query_rows(project_uuid, sql)
-            if response and 'results' in response and response['results']:
-                return response['results'][0].get('count', 0)
-            return 0
-        except Exception as e:
-            logger.warning('Failed to count tickets for project %s: %s', project_uuid, e)
-            return 0
 
     def _get_email_threads_count(self, project_uuid, connection_id):
         table_name = SchemaTables.THREAD.table_name(connection_id)
@@ -295,36 +260,27 @@ class CountIssuesTimer(Thread):
         for project_uuid, pending in pending_projects.items():
             row = existed_stats_map.get(project_uuid)
             need_connection_recount = pending.get('connection_changed') or row is None
-            need_ticket_recount = pending.get('ticket_changed') or row is None
 
-            if not need_connection_recount and not need_ticket_recount:
+            if not need_connection_recount:
                 continue
 
             connection_stats = connection_stats_map.get(project_uuid, {})
             if row:
                 org_id = row.org_id if row.org_id is not None else -1
                 connection_count = int(getattr(row, 'connection_issues_count', 0))
-                ticket_count = int(getattr(row, 'ticket_issues_count', 0))
             else:
                 org_id = -1
                 connection_count = 0
-                ticket_count = 0
 
             if need_connection_recount:
                 org_id = connection_stats.get('org_id', org_id)
                 connection_count = int(connection_stats.get('connection_issues_count', 0))
 
-            if need_ticket_recount:
-                ticket_count = int(self._get_tickets_count(project_uuid))
-
-            total_count = connection_count + ticket_count
-
             project_stats.append({
                 'project_uuid': project_uuid,
                 'org_id': org_id,
                 'connection_issues_count': connection_count,
-                'ticket_issues_count': ticket_count,
-                'total_issues_count': total_count,
+                'total_issues_count': connection_count,
                 'updated_at': updated_at,
             })
 

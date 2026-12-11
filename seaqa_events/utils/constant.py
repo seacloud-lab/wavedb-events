@@ -17,7 +17,6 @@ class AIScenario(Enum):
     SUMMARY = 'summary'
     AGENT = 'agent'
     CHAT = 'chat'
-    PORTAL_CHAT = 'portal-chat'
     SEARCH = 'search'
     RECORD_GENERATION = 'record-generation'
     UNKNOWN = 'unknown'
@@ -27,8 +26,6 @@ class AIScenario(Enum):
         return value in {item.value for item in cls}
 
 MAX_EMBEDDING_ANALYSIS_RECORDS = 100000
-
-KB_DISPLAY_ALL_COLUMNS = ['title', 'content', 'creator', 'created_time', 'last_modifier', 'modified_time']
 
 ISSUE_CONNECTION_TYPES = [
     ConnectionType.GITHUB_ISSUE.value,

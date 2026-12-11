@@ -139,15 +139,15 @@ class StorageUsageTimer(threading.Thread):
     def _save_storage_statistics(self, session, rows):
         session.execute(text(
             """INSERT INTO project_storage_statistics
-               (project_uuid, org_id, file_size, crawl_data_size,
+               (project_uuid, org_id, file_size, connection_data_size,
                 calculated_at)
                VALUES (:project_uuid, :org_id, :file_size,
-                       :crawl_data_size, :calculated_at)
+                       :connection_data_size, :calculated_at)
                ON DUPLICATE KEY UPDATE
-                org_id=VALUES(org_id),
-                file_size=VALUES(file_size),
-                crawl_data_size=VALUES(crawl_data_size),
-                calculated_at=VALUES(calculated_at)"""
+                 org_id=VALUES(org_id),
+                 file_size=VALUES(file_size),
+                 connection_data_size=VALUES(connection_data_size),
+                 calculated_at=VALUES(calculated_at)"""
         ), rows)
 
     def _collect_project(self, project_uuid):
@@ -157,10 +157,10 @@ class StorageUsageTimer(threading.Thread):
             raise ValueError('Indexer storage usage failed: %s' % error_msg)
 
         file_size = _validate_size(response['usage']['file_size'], 'file_size')
-        crawl_size = _validate_size(response['usage']['crawl_data_size'], 'crawl_data_size')
+        connection_size = _validate_size(response['usage']['connection_data_size'], 'connection_data_size')
         return {
             'file_size': file_size,
-            'crawl_data_size': crawl_size,
+            'connection_data_size': connection_size,
         }
 
     def _listen_project_updates(self):

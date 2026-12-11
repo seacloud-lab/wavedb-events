@@ -1,10 +1,3 @@
-from seaqa_events.utils.constant import KB_DISPLAY_ALL_COLUMNS
-
-
-def filter_display_columns(columns):
-    return [c for c in (columns or []) if c.get('name') in KB_DISPLAY_ALL_COLUMNS]
-
-
 def _get_col_by_key_or_name(columns, key=None, name=None):
     if key:
         for c in columns:
